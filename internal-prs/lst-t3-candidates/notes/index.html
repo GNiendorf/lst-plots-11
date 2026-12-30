@@ -51,9 +51,9 @@ small,.note{color:var(--dim);font-size:.85rem}
 .box.todo{border-left-color:#5b2a8c;background:#f4effa}
 p.plots{max-width:none}.miss{color:#c00}</style></head>
 <body><header><h1>T3 track candidates in LST, notes</h1>
-<p class="ver">Version 1, 30 December 2026, for commit 45c9810575b. This PR is on top of <a href="https://github.com/SegmentLinking/cmssw/pull/331">#331</a>, which has the new geometry cuts and DNNs of LST.</p>
+<p class="ver">Version 2, 30 December 2026, for commit 45c9810575b. New in this version are <a href="#hits">section 5</a> and <a href="#t4">section 6</a>, a test of T4s that start in layer 1 or 2. The plots say which curve has the T3 candidates. This PR is on top of <a href="https://github.com/SegmentLinking/cmssw/pull/331">#331</a>, which has the new geometry cuts and DNNs of LST.</p>
 <p>LST builds tracks step by step, from pairs of hits in one module (mini-doublets) to T3s, T4s and T5s with three, four and five layers of the outer tracker. T5s and T4s, alone or with a pixel seed, become track candidates and are extended by mkFit. A T3 that ends up in none of them was thrown away. With this PR the best of these T3s become track candidates too. The DNN that selects the final HLT tracks is trained again, because it has never seen such tracks.</p><p class="phone">On a narrow screen the tables scroll sideways.</p></header>
-<nav aria-label="Contents"><b>Contents</b><ol><li><a href="#what">What is measured where</a></li><li><a href="#result">Release, #331 and this PR</a></li><li><a href="#t3">How a T3 becomes a track candidate</a></li><li><a href="#layer">Where the T3 candidates start</a></li><li><a href="#dup">Duplicate cleaning in mkFit</a></li><li><a href="#dnn">The final track DNN</a></li><li><a href="#steps">What each step does</a></li><li><a href="#worse">What gets worse</a></li><li><a href="#largez">Particles produced at larger |z|</a></li><li><a href="#menus">Other HLT menus and the muon reconstruction</a></li><li><a href="#offline">Offline tracking</a></li><li><a href="#timing">Timing and memory</a></li></ol></nav>
+<nav aria-label="Contents"><b>Contents</b><ol><li><a href="#what">What is measured where</a></li><li><a href="#result">Release, #331 and this PR</a></li><li><a href="#t3">How a T3 becomes a track candidate</a></li><li><a href="#layer">Where the T3 candidates start</a></li><li><a href="#hits">Hits before, after and on the T3 tracks</a></li><li><a href="#t4">T4s that start in layer 1 or 2</a></li><li><a href="#dup">Duplicate cleaning in mkFit</a></li><li><a href="#dnn">The final track DNN</a></li><li><a href="#steps">What each step does</a></li><li><a href="#worse">What gets worse</a></li><li><a href="#largez">Particles produced at larger |z|</a></li><li><a href="#menus">Other HLT menus and the muon reconstruction</a></li><li><a href="#offline">Offline tracking</a></li><li><a href="#timing">Timing and memory</a></li></ol></nav>
 <h2 id="what">1. What is measured where <a class="self" href="#what" aria-label="link to this section">#</a></h2>
 <p>Unless something else is written, everything is measured on <code>hltGeneralTracks</code>, the final tracks of the Phase-2 HLT, with the GPU menu in CMSSW_20_1_X_2026-12-22-1100. The three versions are this release alone, with #331, and with #331 and this PR. They run on the same events.</p>
 <ul><li><b>Efficiency.</b> Charged particles of the hard interaction with pT above 0.9 GeV, |η| below 3.5 and a production vertex with |z| below 30 cm, by the radius r of this vertex. For the Higgs sample only particles from the decay with pT above 1 GeV, for the muon samples only the displaced muons with |η| below 2.4. A particle is found if a track has more than 75% of its hits from it.</li>
@@ -116,7 +116,7 @@ p.plots{max-width:none}.miss{color:#c00}</style></head>
 <tr><th scope="row">r 2.5 to 60 cm</th><td>48.50</td><td>70.74</td><td>80.52</td><td>+9.78 ± 0.92</td></tr>
 </tbody></table></div></figure>
 
-<p>Most of the added tracks are short, with 6 or 7 hits of the particle. That is all there is for a particle that crosses three layers. The next table counts only tracks with at least 8 or 10 hits of the particle.</p>
+<p>Most of the added tracks are short. About 70% of them in ttbar and QCD and 95% for displaced muons have 4 to 6 hits of the particle. A T3 has only six hits, and mkFit gets four or five of them, see <a href="#hits">section 5</a>. The next table counts only tracks with at least 8 or 10 hits of the particle.</p>
 <figure class="tab"><figcaption>Efficiency [%] from 2.5 to 60 cm for longer tracks.</figcaption><div class="scroll" tabindex="0"><table class=""><thead><tr><th></th><th>release</th><th>with #331</th><th>with this PR</th><th>change by this PR</th></tr></thead><tbody>
 <tr class="grp"><th colspan="5">at least 8 right hits</th></tr>
 <tr><th scope="row">ttbar</th><td>65.54</td><td>65.75</td><td>67.83</td><td>+2.09 ± 0.18</td></tr>
@@ -132,7 +132,7 @@ p.plots{max-width:none}.miss{color:#c00}</style></head>
 <tr><th scope="row">muons of displaced H → 4μ decays</th><td>24.49</td><td>40.26</td><td>40.50</td><td>+0.24 ± 0.18</td></tr>
 </tbody></table></div></figure>
 
-<p>Plots of <a href="../hlt_ttbar/plots_hlt.html">ttbar</a> and <a href="../hlt_qcd/plots_hlt.html">QCD</a> with all tracking variables, and of the <a href="../displaced/index.html">displaced samples</a>. Release in black, with #331 in blue, with this PR in red.</p>
+<p>Plots of <a href="../hlt_ttbar/plots_hlt.html">ttbar</a> and <a href="../hlt_qcd/plots_hlt.html">QCD</a> with all tracking variables, and of the <a href="../displaced/index.html">displaced samples</a>. Release in black, with #331 in blue, and with the T3 candidates of this PR in red.</p>
 <h2 id="t3">3. How a T3 becomes a track candidate <a class="self" href="#t3" aria-label="link to this section">#</a></h2>
 <p>After all other track candidates are made, a T3 becomes a track candidate if all of this holds.</p>
 <ol><li>It is not part of a pT5, T5 or pT3, also when that one was removed as a duplicate, and it shares at most one hit with the other candidates.</li><li>It starts in the barrel, and its pT is above the pT cut of LST, 0.8 GeV in the HLT.</li><li>Its displaced score of the T3 DNN is more than 0.55 times its fake score.</li><li>No other T3 that shares a mini-doublet with it has a higher ratio of these two scores.</li>
@@ -157,13 +157,83 @@ p.plots{max-width:none}.miss{color:#c00}</style></head>
 <tr><th scope="row">final tracks</th><td>15.9 / 2.0</td><td>6.1 / 0.9</td><td>7.5 / 1.4</td><td>10.1 / 1.6</td><td>39.6 / 5.9</td></tr>
 </tbody></table></div></figure>
 
+<figure class="tab"><figcaption>Final tracks from T3 candidates per event by origin, r is the distance of the production vertex from the beam line.</figcaption><div class="scroll" tabindex="0"><table class=""><thead><tr><th></th><th>layer 1</th><th>layer 2</th><th>layer 3</th><th>layer 4</th><th>all</th></tr></thead><tbody>
+<tr class="grp"><th colspan="6">ttbar</th></tr>
+<tr><th scope="row">true, r below 2.5 cm</th><td>9.4</td><td>3.2</td><td>1.8</td><td>1.5</td><td>15.9</td></tr>
+<tr><th scope="row">true, r above 2.5 cm</th><td>6.5</td><td>3.0</td><td>5.5</td><td>7.1</td><td>22.1</td></tr>
+<tr><th scope="row">fake</th><td>2.0</td><td>0.8</td><td>1.2</td><td>1.2</td><td>5.2</td></tr>
+<tr class="grp"><th colspan="6">QCD</th></tr>
+<tr><th scope="row">true, r below 2.5 cm</th><td>9.3</td><td>3.1</td><td>1.8</td><td>1.5</td><td>15.7</td></tr>
+<tr><th scope="row">true, r above 2.5 cm</th><td>6.6</td><td>3.0</td><td>5.7</td><td>8.5</td><td>23.8</td></tr>
+<tr><th scope="row">fake</th><td>2.0</td><td>0.9</td><td>1.4</td><td>1.6</td><td>5.9</td></tr>
+</tbody></table></div></figure>
+
+<p>These tables count particles of all 200 pileup collisions, for true tracks and for fakes. The efficiencies count only particles of the hard collision above 0.9 GeV.</p>
 <p>A particle that starts in layer 4 has only three layers left, so a T3 is the longest object LST can make of it. For the true ones that start in the first three layers the reasons were counted in 500 other ttbar and 500 other QCD events.</p>
-<ul><li><b>49%</b> have no other T3 of the same particle to be joined with.</li><li><b>46%</b> have a second T3 with which they would make a T4 that starts in layer 1 or 2. LST does not build those T4s.</li><li><b>About 6%</b> have the T3s for a T5 or a T4 that LST does build.</li></ul>
-<p>So the T3 candidates hide few longer tracks. About 80% of these particles have a pT below 1.2 GeV.</p>
-<h2 id="dup">5. Duplicate cleaning in mkFit <a class="self" href="#dup" aria-label="link to this section">#</a></h2>
+<ul><li><b>48%</b> have no other T3 of the same particle to be joined with.</li><li><b>46%</b> have a second T3 with which they would make a T4 that starts in layer 1 or 2. LST does not build those T4s. What happens if it does is in <a href="#t4">section 6</a>.</li><li><b>6%</b> have the T3s for a T5 or a T4 that LST does build. So the T3 candidates hide few of those.</li></ul>
+<p>About 80% of these particles have a pT below 1.2 GeV.</p>
+<h2 id="hits">5. Hits before, after and on the T3 tracks <a class="self" href="#hits" aria-label="link to this section">#</a></h2>
+<figure class="tab"><figcaption>What the particle of a final track from a T3 candidate left in the tracker, tracks per event.</figcaption><div class="scroll" tabindex="0"><table class=""><thead><tr><th></th><th>ttbar</th><th>QCD</th></tr></thead><tbody>
+<tr class="grp"><th colspan="3">true tracks of particles produced within 2.5 cm of the beam line</th></tr>
+<tr><th scope="row">all</th><td>15.9</td><td>15.7</td></tr>
+<tr><th scope="row">particle has hits in at least 3 pixel layers</th><td>14.9</td><td>14.7</td></tr>
+<tr><th scope="row">of these, no pixel hit on the track</th><td>9.9</td><td>9.9</td></tr>
+<tr class="grp"><th colspan="3">true tracks of particles produced more than 2.5 cm from the beam line</th></tr>
+<tr><th scope="row">all</th><td>22.1</td><td>23.8</td></tr>
+<tr><th scope="row">particle has no pixel hit</th><td>14.9</td><td>16.4</td></tr>
+<tr><th scope="row">particle has hits in at least 2 pixel layers</th><td>5.2</td><td>5.2</td></tr>
+<tr><th scope="row">of these, no pixel hit on the track</th><td>2.3</td><td>2.4</td></tr>
+<tr><th scope="row">mini-doublet in an outer tracker layer before the T3</th><td>8.7</td><td>9.2</td></tr>
+<tr><th scope="row">mini-doublet in an outer tracker layer after the T3</th><td>11.3</td><td>11.5</td></tr>
+<tr><th scope="row">neither pixel hits nor a mini-doublet before or after</th><td>5.3</td><td>6.4</td></tr>
+</tbody></table></div></figure>
+
+<ul><li><b>Pixel hits.</b> About 15 of 16 particles from near the beam line have hits in at least three pixel layers, but about 10 of these tracks end without a pixel hit. Two settings of the mkFit step of the release cause this. mkFit adds hits only to tracks above 0.9 GeV (<code>minPt</code>), and below that less than 1% of these tracks get a pixel hit. Above 0.9 GeV about 80% of the tracks that start in layer 1 or 2 get one. The inward search does not take tracks that start in layer 3 or 4, so these never get a pixel hit.</li>
+<li><b>Six hits of a T3.</b> The seed of mkFit keeps four or five of them. The first two hits of a seed must be on different modules and not on a strip sensor of a PS module, because the helix starts from them. Hits that do not fit are left out, also for T4s and T5s, and mkFit does not add them again.</li>
+<li><b>Fakes.</b> In 65% of the fake tracks two of the six hits come from the same simulated track, so the three mini-doublets are from three particles. In 24% four of the six do. This uses the links of the hits to all simulated tracks. Only 4% of the fakes are real tracks of particles that are missing in the truth collection, 8 to 11% for those that start in layer 4.</li></ul>
+<h2 id="t4">6. T4s that start in layer 1 or 2 <a class="self" href="#t4" aria-label="link to this section">#</a></h2>
+<p>LST builds no T4 that starts in barrel layer 1 or 2 of the outer tracker. This test, which is not part of the PR, answers if such T4s could replace the T3 candidates. LST builds them, the T4 DNN is trained again with them, and the cut on its score lets as many fake T4s through as before.</p>
+<figure class="tab"><figcaption>What becomes of the particles that LST finds only with a T3 candidate, in %. 500 ttbar, 500 QCD and 653 displaced muon events that were also used to train the DNNs.</figcaption><div class="scroll" tabindex="0"><table class=""><thead><tr><th></th><th>no second T3 to join</th><th>T3s for a T5 or T4 of today</th><th>new T4 possible, a cut before the DNN removes it</th><th>new T4 possible, the T4 DNN drops it</th><th>new T4 is built</th></tr></thead><tbody>
+<tr class="grp"><th colspan="6">all, T3 starts in layer 1 to 3</th></tr>
+<tr><th scope="row">ttbar</th><td>49</td><td>6</td><td>7</td><td>24</td><td>15</td></tr>
+<tr><th scope="row">QCD</th><td>48</td><td>6</td><td>7</td><td>23</td><td>16</td></tr>
+<tr class="grp"><th colspan="6">only displaced particles of the hard interaction, r 2.5 to 60 cm, any layer</th></tr>
+<tr><th scope="row">ttbar</th><td>56</td><td>14</td><td>2</td><td>7</td><td>21</td></tr>
+<tr><th scope="row">QCD</th><td>47</td><td>24</td><td>3</td><td>4</td><td>22</td></tr>
+<tr><th scope="row">displaced muons</th><td>89</td><td>9</td><td>0.5</td><td>0.0</td><td>1</td></tr>
+</tbody></table></div></figure>
+
+<ul><li><b>Two thirds of the possible new T4s are still not built.</b> The T4 DNN selects displaced tracks. Of the T4s it drops, 85% come from within 1 mm of the beam line, and 87% are below 1.2 GeV. It keeps about 90% of the T4s of particles produced more than 10 cm from the beam line, 70% from 2.5 to 10 cm and 11% from the beam line.</li>
+<li><b>Displaced particles often have no second T3.</b> In 81 to 90% of these cases the particle left no mini-doublet in the layer before or after the T3.</li></ul>
+<figure class="tab"><figcaption>Final HLT tracks on the events of <a href="#what">section 1</a>, change against the same code with neither the new T4s nor T3 candidates. The final track DNN is the one of this PR in all columns.</figcaption><div class="scroll" tabindex="0"><table class=""><thead><tr><th></th><th>neither</th><th>T4s from layers 1 and 2</th><th>T3 candidates (this PR)</th><th>both</th></tr></thead><tbody>
+<tr class="grp"><th colspan="5">efficiency from 2.5 to 60 cm [%]</th></tr>
+<tr><th scope="row">ttbar</th><td>72.29</td><td>+2.10 ± 0.21</td><td>+8.32 ± 0.35</td><td>+8.39 ± 0.35</td></tr>
+<tr><th scope="row">QCD</th><td>68.43</td><td>+1.95 ± 0.11</td><td>+7.27 ± 0.15</td><td>+7.56 ± 0.16</td></tr>
+<tr><th scope="row">displaced Higgs decays</th><td>72.04</td><td>+2.52 ± 0.26</td><td>+7.34 ± 0.37</td><td>+7.66 ± 0.39</td></tr>
+<tr><th scope="row">displaced muons</th><td>22.71</td><td>−0.41 ± 0.34</td><td>+13.18 ± 0.87</td><td>+12.95 ± 0.93</td></tr>
+<tr><th scope="row">muons of displaced H → 4μ decays</th><td>71.22</td><td>+0.32 ± 0.50</td><td>+9.30 ± 0.87</td><td>+9.30 ± 0.94</td></tr>
+<tr class="grp"><th colspan="5">with at least 8 right hits [%]</th></tr>
+<tr><th scope="row">ttbar</th><td>65.89</td><td>+0.91 ± 0.13</td><td>+1.94 ± 0.17</td><td>+2.25 ± 0.19</td></tr>
+<tr><th scope="row">QCD</th><td>61.22</td><td>+0.89 ± 0.07</td><td>+1.28 ± 0.07</td><td>+1.58 ± 0.09</td></tr>
+<tr><th scope="row">displaced Higgs decays</th><td>66.12</td><td>+1.70 ± 0.21</td><td>+1.76 ± 0.19</td><td>+2.69 ± 0.25</td></tr>
+<tr class="grp"><th colspan="5">prompt efficiency [%]</th></tr>
+<tr><th scope="row">ttbar</th><td>89.28</td><td>+0.01 ± 0.01</td><td>+0.37 ± 0.03</td><td>+0.37 ± 0.03</td></tr>
+<tr><th scope="row">QCD</th><td>89.63</td><td>−0.02 ± 0.01</td><td>+0.35 ± 0.02</td><td>+0.36 ± 0.02</td></tr>
+<tr class="grp"><th colspan="5">fakes per event</th></tr>
+<tr><th scope="row">ttbar</th><td>15.36</td><td>+0.25 ± 0.06</td><td>+5.12 ± 0.10</td><td>+5.14 ± 0.12</td></tr>
+<tr><th scope="row">QCD</th><td>18.49</td><td>+0.16 ± 0.06</td><td>+5.87 ± 0.09</td><td>+5.72 ± 0.10</td></tr>
+<tr class="grp"><th colspan="5">duplicates per event</th></tr>
+<tr><th scope="row">ttbar</th><td>9.03</td><td>+0.15 ± 0.05</td><td>+2.00 ± 0.06</td><td>+1.94 ± 0.07</td></tr>
+<tr><th scope="row">QCD</th><td>9.07</td><td>+0.21 ± 0.04</td><td>+2.01 ± 0.05</td><td>+2.01 ± 0.06</td></tr>
+</tbody></table></div></figure>
+
+<ul><li><b>T4s instead of T3 candidates.</b> They add only 0.2 to 0.3 fakes per event, but they bring a quarter of the gain of the T3 candidates in ttbar and QCD and a third for displaced Higgs decays. For displaced muons they bring nothing.</li>
+<li><b>Both.</b> On top of the T3 candidates the T4s change the efficiency from 2.5 to 60 cm by +0.07 &plusmn; 0.10 points in ttbar, +0.29 &plusmn; 0.08 in QCD, +0.32 &plusmn; 0.14 for displaced Higgs decays and &minus;0.23 &plusmn; 0.32 for displaced muons. The fakes change by +0.03 &plusmn; 0.06 per event in ttbar and &minus;0.15 &plusmn; 0.06 in QCD. Most particles that get such a T4 are already found with a T3 candidate.</li>
+<li><b>Choice.</b> This PR adds the T3 candidates and does not change where LST builds T4s. The gain of both together does not justify another change of the T4s and a T4 DNN trained again.</li></ul>
+<h2 id="dup">7. Duplicate cleaning in mkFit <a class="self" href="#dup" aria-label="link to this section">#</a></h2>
 <p>mkFit removes one of two tracks if they share at least 24% of their hits. If both are below 5 GeV and look like the same particle, the limit is lower. The release takes this share of the hits of the shorter track, also when it removes the longer one. Then a track of 16 hits, 14 of them its own, is lost for 2 hits in common with a track of 8 hits. This PR takes the hits of the track that is removed. T3 candidates give short tracks, so this happens more often with them.</p>
 <p>The lower limit goes from 10% to 5%. With 10% there would be about 1.1 more duplicates per event in ttbar. The first offline tracking step uses the same code.</p>
-<h2 id="dnn">6. The final track DNN <a class="self" href="#dnn" aria-label="link to this section">#</a></h2>
+<h2 id="dnn">8. The final track DNN <a class="self" href="#dnn" aria-label="link to this section">#</a></h2>
 <p>The layers and the 15 inputs stay. These are d<sub>xy</sub>, d<sub>z</sub>, η, φ and their errors, χ² and degrees of freedom of the fit, hits in the pixel and in the outer tracker, missing hits and layers. In front of the first layer the network now takes |d<sub>xy</sub>|, |η| and the sign of d<sub>z</sub> along the track direction, and leaves out φ, because the detector is symmetric in them.</p>
 <ul><li><b>Events.</b> 1300 ttbar and 1100 QCD events, all tracks above 0.8 GeV, and the true muon tracks of 996 displaced muon events. Other events of the datasets of <a href="#what">section 1</a>.</li><li><b>Weights.</b> Fakes, true tracks from 2.5 to 60 cm and true tracks above 10 GeV are drawn ten times more often than the other true tracks. They are rare, and without this they count little.</li>
 <li><b>Cut.</b> A track is kept if its score is above 0.26. This is the highest cut that keeps the prompt efficiency in ttbar and QCD. The release has two cuts, 0.377, and 0.267 for |d<sub>xy</sub>| above 0.5 cm, because its DNN gives true displaced tracks lower scores.</li><li><b>Training code.</b> It is in <code>RecoTracker/FinalTrackSelectors/test/TrackTorchClassifier</code>, with all commands in the README. It takes 45 minutes for the ntuples and one minute for the training on a GPU.</li></ul>
@@ -178,7 +248,7 @@ p.plots{max-width:none}.miss{color:#c00}</style></head>
 </tbody></table></div></figure>
 
 <p>The muons are needed. ttbar and QCD have hardly any displaced track above 10 GeV, and without the muons the DNN rejects more than half of the displaced muons that mkFit builds. The Higgs decays bring nothing more, so they stay an independent test.</p>
-<h2 id="steps">7. What each step does <a class="self" href="#steps" aria-label="link to this section">#</a></h2>
+<h2 id="steps">9. What each step does <a class="self" href="#steps" aria-label="link to this section">#</a></h2>
 <figure class="tab"><figcaption>The steps of this PR one after the other, final tracks of 310 ttbar and 500 QCD events. Each event of the last step is judged by a training of the DNN without it.</figcaption><div class="scroll" tabindex="0"><table class=""><thead><tr><th></th><th>with #331</th><th>and T3 candidates</th><th>and duplicate cleaning</th><th>and new DNN</th></tr></thead><tbody>
 <tr class="grp"><th colspan="5">ttbar</th></tr>
 <tr><th scope="row">efficiency, prompt [%]</th><td>91.81</td><td>92.09</td><td>92.09</td><td>92.08</td></tr>
@@ -195,7 +265,7 @@ p.plots{max-width:none}.miss{color:#c00}</style></head>
 </tbody></table></div></figure>
 
 <p>The T3 candidates bring most of the gain in displaced efficiency, all of the gain in prompt efficiency in ttbar, the added fakes and most of the added duplicates. The duplicate cleaning in mkFit adds 0.4 points in ttbar and 0.3 in QCD from 2.5 to 60 cm, the new final track DNN another 1.7 and 2.0 points with slightly fewer fakes. Plots of the first two steps with the final track DNN of the release are on separate pages, <a href="../steps_ttbar/plots_hlt.html">ttbar</a> and <a href="../steps_qcd/plots_hlt.html">QCD</a>. Black is #331, blue has the T3 candidates in addition and red the duplicate cleaning too.</p>
-<h2 id="worse">8. What gets worse <a class="self" href="#worse" aria-label="link to this section">#</a></h2>
+<h2 id="worse">10. What gets worse <a class="self" href="#worse" aria-label="link to this section">#</a></h2>
 <ul>
 <li><b>Fakes.</b> There are 20.48 per event in ttbar (+3.65 ± 0.12) and 24.36 in QCD (+4.01 ± 0.11). Most of the added ones are below 2 GeV and at |η| below 1.6. Above |η| 1.6 there are fewer fakes than before.</li>
 <li><b>Fakes above 10 GeV.</b> 0.39 instead of 0.11 per event in ttbar, and 2.42 instead of 2.07 in QCD. A short track without pixel hits can get any pT if one of its hits is wrong.</li>
@@ -275,7 +345,7 @@ p.plots{max-width:none}.miss{color:#c00}</style></head>
 <tr><th scope="row">pT above 10 GeV</th><td>59.79</td><td>63.28</td><td>67.15</td><td>+3.87 ± 0.29</td></tr>
 </tbody></table></div></figure>
 
-<h2 id="largez">9. Particles produced at larger |z| <a class="self" href="#largez" aria-label="link to this section">#</a></h2>
+<h2 id="largez">11. Particles produced at larger |z| <a class="self" href="#largez" aria-label="link to this section">#</a></h2>
 <p>The efficiencies above are for particles produced at |z| below 30 cm, but the fakes have no such cut. This section is for particles produced further out, on the same events, with pT above 0.9 GeV and |η| below 3.5.</p>
 <figure class="tab"><figcaption>Efficiency [%] by the position of the production vertex.</figcaption><div class="scroll" tabindex="0"><table class=""><thead><tr><th></th><th>particles per event</th><th>release</th><th>with #331</th><th>with this PR</th><th>change by this PR</th></tr></thead><tbody>
 <tr class="grp"><th colspan="6">ttbar</th></tr>
@@ -288,8 +358,8 @@ p.plots{max-width:none}.miss{color:#c00}</style></head>
 <tr><th scope="row">r below 2.5 cm, |z| 30 to 120 cm</th><td>0.31</td><td>6.47</td><td>6.47</td><td>7.12</td><td>+0.65 ± 0.45</td></tr>
 </tbody></table></div></figure>
 
-<p class="plots"><a href="../plots/v1/largez/ttbar_eff_vxy.png"><img src="../plots/v1/largez/ttbar_eff_vxy.png" width="400" loading="lazy" alt="ttbar, efficiency against r for |z| of 30 to 120 cm"></a> <a href="../plots/v1/largez/ttbar_eff_z.png"><img src="../plots/v1/largez/ttbar_eff_z.png" width="400" loading="lazy" alt="ttbar, efficiency against z for r of 2.5 to 60 cm"></a> <a href="../plots/v1/largez/qcd_eff_vxy.png"><img src="../plots/v1/largez/qcd_eff_vxy.png" width="400" loading="lazy" alt="QCD, efficiency against r for |z| of 30 to 120 cm"></a> <a href="../plots/v1/largez/qcd_eff_z.png"><img src="../plots/v1/largez/qcd_eff_z.png" width="400" loading="lazy" alt="QCD, efficiency against z for r of 2.5 to 60 cm"></a> </p>
-<h2 id="menus">10. Other HLT menus and the muon reconstruction <a class="self" href="#menus" aria-label="link to this section">#</a></h2>
+<p class="plots"><a href="../plots/v2/largez/ttbar_eff_vxy.png"><img src="../plots/v2/largez/ttbar_eff_vxy.png" width="400" loading="lazy" alt="ttbar, efficiency against r for |z| of 30 to 120 cm"></a> <a href="../plots/v2/largez/ttbar_eff_z.png"><img src="../plots/v2/largez/ttbar_eff_z.png" width="400" loading="lazy" alt="ttbar, efficiency against z for r of 2.5 to 60 cm"></a> <a href="../plots/v2/largez/qcd_eff_vxy.png"><img src="../plots/v2/largez/qcd_eff_vxy.png" width="400" loading="lazy" alt="QCD, efficiency against r for |z| of 30 to 120 cm"></a> <a href="../plots/v2/largez/qcd_eff_z.png"><img src="../plots/v2/largez/qcd_eff_z.png" width="400" loading="lazy" alt="QCD, efficiency against z for r of 2.5 to 60 cm"></a> </p>
+<h2 id="menus">12. Other HLT menus and the muon reconstruction <a class="self" href="#menus" aria-label="link to this section">#</a></h2>
 <p>The HLT menus with legacy tracking, and with LST but without mkFit, use the same final track DNN with the same cut. Their tracks were not in the training. Both lose about 0.2% of their true tracks and more of their fakes.</p>
 <figure class="tab"><figcaption>Tracks per event, 100 ttbar events, old and new DNN and cuts on the same tracks.</figcaption><div class="scroll" tabindex="0"><table class=""><thead><tr><th>menu</th><th>true tracks before</th><th>change</th><th>fakes before</th><th>change</th></tr></thead><tbody>
 <tr><th scope="row">legacy tracking</th><td>1293</td><td>−3.48 ± 0.21</td><td>27.7</td><td>−6.89 ± 0.35</td></tr>
@@ -297,7 +367,7 @@ p.plots{max-width:none}.miss{color:#c00}</style></head>
 </tbody></table></div></figure>
 
 <p>With the modifier <code>phase2MuonSeedsSelector</code> the muon reconstruction uses the seeds of LST that are close to a muon of the first trigger level, so it can also get seeds from T3 candidates. In 500 ttbar events both versions ran in the same job. 3076 instead of 3071 seeds are selected. After the fit there are 3052 instead of 3054 tracks and after the muon selection 518 instead of 518. Of 265 generated muons with p<sub>T</sub> above 3 GeV 243 are found in both cases. The muon configuration is not changed.</p>
-<h2 id="offline">11. Offline tracking <a class="self" href="#offline" aria-label="link to this section">#</a></h2>
+<h2 id="offline">13. Offline tracking <a class="self" href="#offline" aria-label="link to this section">#</a></h2>
 <p>The offline tracking uses the same LST and mkFit code, so it gets the T3 candidates and the new duplicate cleaning. It has another final track DNN, which is not trained again. Workflow 34634.711, tracking-only steps, 5 files of ttbar and 6 of QCD from the same datasets, but not the events of <a href="#what">section 1</a>.</p>
 <figure class="tab"><figcaption>Offline <code>generalTracks</code>. Efficiency by the vertex radius, and rates.</figcaption><div class="scroll" tabindex="0"><table class=""><thead><tr><th></th><th>release</th><th>with #331</th><th>with this PR</th></tr></thead><tbody>
 <tr class="grp"><th colspan="4">ttbar, 500 events</th></tr>
@@ -326,7 +396,7 @@ p.plots{max-width:none}.miss{color:#c00}</style></head>
 
 <p>The gain before the offline selection is about twice the one after it. The offline DNN has never seen tracks from T3 candidates and rejects many good ones. Training it again is not part of this PR.</p>
 <p>Plots of <a href="../offline_ttbar/index.html">ttbar</a> and <a href="../offline_qcd/index.html">QCD</a>.</p>
-<h2 id="timing">12. Timing and memory <a class="self" href="#timing" aria-label="link to this section">#</a></h2>
+<h2 id="timing">14. Timing and memory <a class="self" href="#timing" aria-label="link to this section">#</a></h2>
 <figure class="tab"><figcaption>Full HLT menu with 200 pileup. AMD EPYC 9654 with 192 threads and NVIDIA L40. 16 jobs (CPU menu) and 12 jobs that share the GPU (GPU menu), each with 16 threads and 16 streams, the versions alternate. Mean of 2 runs per version with the CPU menu and 3 with the GPU menu.</figcaption><div class="scroll" tabindex="0"><table class=""><thead><tr><th></th><th>release</th><th>with #331</th><th>with this PR</th><th>change by this PR</th><th>more than the spread of the runs</th></tr></thead><tbody>
 <tr class="grp"><th colspan="6">CPU menu, ttbar</th></tr>
 <tr><th scope="row">LST [ms per event]</th><td>400.4</td><td>365.6</td><td>365.2</td><td>−0.1%</td><td>no</td></tr>
